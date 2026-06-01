@@ -1,0 +1,65 @@
+materials:
+  - Ge
+  - SiO2
+
+num_layers: 8
+
+thickness_discrete:
+  min_um: 0.05
+  max_um: 0.8
+  step_um: 0.01
+
+base_layer:
+  material: Al 
+  thickness_um: 0.1
+
+population_start: 100000
+population_end: 100000
+num_iterations: 50
+batch_size: 8196
+num_workers: 10
+
+w: 0.7
+c1: 1.5
+c2: 1.5
+early_stopping:
+  enabled: true
+  patience: 5
+
+random_seed: 40
+
+wavelength_range: [3.0, 6.0]
+num_wavelengths: 1000
+focus_range: [3.0, 6.0]
+
+wavelength_sampling:
+  mode: multi_center_dense
+  centers_um: [3.6, 5.8]
+  half_width_um: 0.2
+  points_peak: 400
+  points_background: 200
+
+lorentz_target:
+  combine: max
+  clip: true
+  peaks:
+    - center_um: 3.6
+      fwhm_um: 0.04
+      amplitude: 1.0
+    - center_um: 5.8
+      fwhm_um: 0.04
+      amplitude: 1.0
+
+center_weight:
+  enabled: true
+  factor: 1.0
+  combine: sum
+  min_weight: 0.1
+
+database_path: ./TMM/database
+incident_angle_deg: 0.0
+polarization: 0
+
+visualization:
+  enabled: true
+  output_dir: ./outputs_pso_lorentz

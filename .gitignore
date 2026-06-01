@@ -1,0 +1,77 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python build and packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test and tooling cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Project runtime outputs
+outputs/
+output/
+results/
+result/
+runs/
+run/
+checkpoints/
+checkpoint/
+artifacts/
+
+# Optical optimization outputs
+outputs_pso/
+outputs_pso_lorentz/
+outputs_structure_absorption/
+
+# Generated spectra, figures, and reports
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+*.csv
+*.txt
+
+# Model and experiment artifacts
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# Keep source data files under version control by default.
+!TMM/database/*.xlsx
+
+# Keep repository documentation.
+!README.md

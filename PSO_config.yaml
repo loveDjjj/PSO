@@ -1,0 +1,51 @@
+materials:
+  - Al2O3
+  - Bi
+  - Ge
+  - MgF2
+  - Si
+  - SiO2
+  - YbF3
+  - ZnS
+
+num_layers: 8
+
+thickness_continuous:
+  min_um: 0.01
+  max_um: 0.25
+
+# 固定底层
+base_layer:
+  material: Au
+  thickness_um: 0.1   # 100 nm
+
+# ---- PSO 设置 ----
+population_start: 2000000    # 初始粒子数（最大粒子数）
+population_end: 2000000       # 迭代结束时的最小粒子数（线性减小）
+num_iterations: 2        # 粒子群迭代次数
+batch_size: 25000           # 一次 TMM 调用的批处理大小（GPU 并行）
+num_workers: 50             # CPU 进程数量，用于提前准备 batch（多核）
+
+w: 0.7                     # 惯性权重
+c1: 1.5                    # 认知系数
+c2: 1.5                    # 社会系数
+
+random_seed: 39
+
+# ---- 光学计算 ----
+wavelength_range: [3.0, 13.0]
+num_wavelengths: 200
+focus_range: [3.0, 13.0]
+
+target_bands:
+  - [3.0, 5.0, 1.0]
+  - [5.0, 8.0, 0.0]
+  - [8.0, 13.0, 1.0]
+
+database_path: ./TMM/database
+incident_angle_deg: 0.0
+polarization: 0
+
+visualization:
+  enabled: true
+  output_dir: ./outputs_pso
