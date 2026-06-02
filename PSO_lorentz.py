@@ -46,6 +46,39 @@ def build_alternating_materials(materials, num_layers):
     return [materials[i % 2] for i in range(num_layers)]
 
 
+def build_layer_materials_from_config(cfg):
+    stack_cfg = cfg.get("material_stack")
+    if not stack_cfg:
+        return build_alternating_materials(cfg["materials"], int(cfg["num_layers"]))
+
+    mode = stack_cfg.get("mode", "alternating")
+    if mode == "fixed":
+        layers = [str(m) for m in stack_cfg.get("layers", [])]
+        if not layers:
+            raise ValueError("material_stack.layers must contain at least one material")
+        return layers
+
+    if mode == "alternating":
+        materials = stack_cfg.get("materials", cfg.get("materials", []))
+        num_layers = int(stack_cfg.get("num_layers", cfg.get("num_layers", 0)))
+        if num_layers <= 0:
+            raise ValueError("num_layers must be > 0 for alternating material stack")
+        return build_alternating_materials(materials, num_layers)
+
+    if mode == "random":
+        materials = stack_cfg.get("materials", cfg.get("materials", []))
+        num_layers = int(stack_cfg.get("num_layers", cfg.get("num_layers", 0)))
+        if not materials:
+            raise ValueError("material_stack.materials or top-level materials must not be empty")
+        if num_layers <= 0:
+            raise ValueError("num_layers must be > 0 for random material stack")
+        seed = int(stack_cfg.get("random_seed", cfg.get("random_seed", 0)))
+        rng = np.random.default_rng(seed)
+        return [str(m) for m in rng.choice(materials, size=num_layers, replace=True).tolist()]
+
+    raise ValueError(f"Unsupported material_stack.mode: {mode}")
+
+
 def get_lorentz_peaks(lorentz_cfg):
     if "peaks" in lorentz_cfg:
         peak_cfgs = lorentz_cfg["peaks"]
@@ -287,7 +320,7 @@ def compute_absorption_curve(
 def evaluate_population_gpu(
     X_t,
     cfg,
-    materials,
+    layer_materials,
     target_wl,
     target_profile,
     struct_counter: Counter = None,
@@ -303,8 +336,7 @@ def evaluate_population_gpu(
     device = X_t.device
     pop = X_t.size(0)
     batch_size = int(cfg["batch_size"])
-    num_layers = cfg["num_layers"]
-    layer_materials = build_alternating_materials(materials, num_layers)
+    num_layers = len(layer_materials)
     base_cfg = cfg.get("base_layer", {})
     base_material = base_cfg.get("material", None)
     base_thickness = float(base_cfg.get("thickness_um", 0.0))
@@ -422,9 +454,8 @@ def pso_optimize(config_path="PSO_lorentz_config.yaml"):
     np.random.seed(cfg["random_seed"])
     torch.manual_seed(cfg["random_seed"])
 
-    materials = cfg["materials"]
-    num_layers = cfg["num_layers"]
-    layer_materials = build_alternating_materials(materials, num_layers)
+    layer_materials = build_layer_materials_from_config(cfg)
+    num_layers = len(layer_materials)
     base_cfg = cfg.get("base_layer", {})
     base_material = base_cfg.get("material", None)
     base_thickness = float(base_cfg.get("thickness_um", 0.0))
@@ -497,7 +528,7 @@ def pso_optimize(config_path="PSO_lorentz_config.yaml"):
         scores, target_wl, target_profile = evaluate_population_gpu(
             X,
             cfg,
-            materials,
+            layer_materials,
             target_wl,
             target_profile,
             struct_counter=struct_counter,

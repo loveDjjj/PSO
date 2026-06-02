@@ -1,18 +1,59 @@
-materials:
-  - Ge
-  - SiO2
+# PSO_lorentz.py optimizes thicknesses to match a Lorentzian target spectrum.
+# It does not optimize material identities unless you switch to random stack generation.
 
-num_layers: 8
+# =========================
+# Material stack
+# =========================
+# Current task: fixed sequence, optimize every listed layer thickness.
+# This is a 9-layer optimization:
+#   Ge / SiO2 / Ge / SiO2 / Ge / ZnO / Ge / ZnO / Al
+material_stack:
+  mode: fixed
+  layers:
+    - Ge
+    - SiO2
+    - Ge
+    - SiO2
+    - Ge
+    - ZnO
+    - Ge
+    - ZnO
+    - Al
 
+# To use the old two-material alternating stack, replace material_stack with:
+# material_stack:
+#   mode: alternating
+#   materials: [Ge, SiO2]
+#   num_layers: 8
+
+# To generate one random fixed stack per run, replace material_stack with:
+# material_stack:
+#   mode: random
+#   materials: [Ge, SiO2, ZnO]
+#   num_layers: 9
+#   random_seed: 40
+# Note: random mode only randomizes the layer sequence once at startup.
+# PSO still optimizes thicknesses only. For per-particle material search, use PSO.py/PSO_lisan.py.
+
+# Optional fixed bottom layer. Keep disabled because Al is already in material_stack.layers
+# and its thickness is optimized. To fix Al at 0.1 um, remove Al from layers above and
+# uncomment this block.
+# base_layer:
+#   material: Al
+#   thickness_um: 0.1
+
+# =========================
+# Thickness search space
+# =========================
+# Every optimized layer uses the same discrete thickness grid.
 thickness_discrete:
-  min_um: 0.05
-  max_um: 0.8
-  step_um: 0.01
+  min_um: 0.01
+  max_um: 0.5
+  step_um: 0.005
 
-base_layer:
-  material: Al 
-  thickness_um: 0.1
-
+# =========================
+# PSO settings
+# =========================
 population_start: 100000
 population_end: 100000
 num_iterations: 50
@@ -28,28 +69,58 @@ early_stopping:
 
 random_seed: 40
 
+# =========================
+# Optical calculation
+# =========================
 wavelength_range: [3.0, 6.0]
 num_wavelengths: 1000
 focus_range: [3.0, 6.0]
 
+# Dense sampling around target peaks. For a single peak, set one center only:
+# wavelength_sampling:
+#   mode: multi_center_dense
+#   centers_um: [3.6]
+#   half_width_um: 0.2
+#   points_peak: 400
+#   points_background: 200
 wavelength_sampling:
   mode: multi_center_dense
-  centers_um: [3.6, 5.8]
+  centers_um: [3.6, 5.73]
   half_width_um: 0.2
   points_peak: 400
   points_background: 200
 
+# =========================
+# Lorentzian target
+# =========================
+# Current target: double peak at 3.6 um and 5.8 um.
 lorentz_target:
   combine: max
   clip: true
   peaks:
     - center_um: 3.6
-      fwhm_um: 0.04
-      amplitude: 1.0
-    - center_um: 5.8
-      fwhm_um: 0.04
+      fwhm_um: 0.02
+      amplitude: 0.6
+    - center_um: 5.73
+      fwhm_um: 0.035
       amplitude: 1.0
 
+# To use a single peak, keep only one peak and update wavelength_sampling.centers_um:
+# lorentz_target:
+#   combine: max
+#   clip: true
+#   peaks:
+#     - center_um: 3.6
+#       fwhm_um: 0.04
+#       amplitude: 1.0
+#
+# To use two or more peaks, list multiple peaks. combine controls overlap:
+#   combine: max  -> take the highest peak profile at each wavelength
+#   combine: sum  -> add profiles, then clip if clip: true
+
+# Extra loss weight near the Lorentzian centers.
+# For a single peak, this automatically follows the one target peak unless you define
+# center_weight.peaks explicitly.
 center_weight:
   enabled: true
   factor: 1.0
